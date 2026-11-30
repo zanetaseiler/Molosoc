@@ -450,6 +450,14 @@ class Helpers(unittest.TestCase):
         self.assertEqual(r, [{"allow": "ne", "cod": "-", "comgate": "-"},
                              {"allow": "ano", "cod": "onOrderProcessing", "comgate": "onOrderProcessing"}])
 
+    def test_autosubmit_summary_packeta_array_entries_395(self):
+        r = php("echo json_encode(molosoc_la_packeta_autosubmit_summary(['allow'=>'1','payment_method_events'=>["
+                "'cod'=>['event'=>'onOrderProcessing'],'wf_woo_comgate'=>['event'=>'onOrderCompleted'],'bacs'=>['event'=>'x']]]));")
+        self.assertEqual(r, {"allow": "ano", "cod": "onOrderProcessing", "comgate": "onOrderCompleted"})
+        r = php("echo json_encode(molosoc_la_packeta_autosubmit_summary(['allow'=>'','payment_method_events'=>["
+                "'cod'=>['event'=>''],'wf-woo-comgate'=>['other'=>'y']]]));")
+        self.assertEqual(r, {"allow": "ne", "cod": "-", "comgate": "-"})
+
     def test_packeta_row_read_only_prepared(self):
         fake = r"""
 class FakeWpdb { public $prefix='wp_'; public $calls=[];

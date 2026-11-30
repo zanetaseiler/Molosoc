@@ -247,14 +247,37 @@ function molosoc_ll_gate_now( int $order_id ): array {
 	);
 }
 
-/** Packeta SOAP `packetLabelPdf`. Unverified until the controlled test; see docs. */
+/**
+ * Issue #395: Packeta label formats this file may request. MOLOSOC prints on A4 sheets
+ * with 4 labels per page, so the default is `A6 on A4` (1/4 A4) at offset 0 = position 1,
+ * top-left. `A6 on A6` printed on A4 lands in the middle of the page.
+ */
+const MOLOSOC_LL_PACKETA_LABEL_FORMAT_DEFAULT = 'A6 on A4';
+const MOLOSOC_LL_PACKETA_LABEL_FORMATS        = array( 'A6 on A4', 'A6 on A6', 'A7 on A4', 'A7 on A7', 'A8 on A8', '105x35mm on A4' );
+const MOLOSOC_LL_PACKETA_LABEL_OFFSET         = 0;
+
+/**
+ * Issue #395 (pure): the label format Packeta admin itself prints with, read from Packeta's
+ * stored `packetery['packeta_label_format']`, so the mailed label matches the manual one.
+ * Anything missing or not a known Packeta format falls back to `A6 on A4`.
+ */
+function molosoc_ll_packeta_label_format( $packetery_option ): string {
+	$f = is_array( $packetery_option ) ? ( $packetery_option['packeta_label_format'] ?? null ) : null;
+	return ( is_string( $f ) && in_array( $f, MOLOSOC_LL_PACKETA_LABEL_FORMATS, true ) ) ? $f : MOLOSOC_LL_PACKETA_LABEL_FORMAT_DEFAULT;
+}
+
+function molosoc_ll_packeta_label_format_now(): string {
+	return molosoc_ll_packeta_label_format( function_exists( 'get_option' ) ? get_option( 'packetery', null ) : null );
+}
+
+/** Packeta SOAP `packetLabelPdf` (format per Packeta setting, offset 0 = first position). */
 function molosoc_ll_packeta_fetch( string $packet, string $password ) {
 	if ( ! class_exists( 'SoapClient' ) ) {
 		return false;
 	}
 	try {
 		$client = new SoapClient( 'https://www.zasilkovna.cz/api/soap.wsdl', array( 'connection_timeout' => 15, 'exceptions' => true ) );
-		$res    = $client->packetLabelPdf( $password, $packet, 'A6 on A6', 0 );
+		$res    = $client->packetLabelPdf( $password, $packet, molosoc_ll_packeta_label_format_now(), MOLOSOC_LL_PACKETA_LABEL_OFFSET );
 	} catch ( \Throwable $e ) {
 		return false;
 	}

@@ -308,3 +308,26 @@ echo json_encode([$r,$c]);""" % (PDF, arg))
 
 if __name__ == "__main__":
     unittest.main()
+
+
+@unittest.skipUnless(HAVE_PHP, "php not installed")
+class LabelFormat395(unittest.TestCase):
+    """Issue #395: the Packeta label is A6 on A4 (1/4 A4), offset 0 = position 1, not A6 on A6."""
+
+    def test_default_is_a6_on_a4(self):
+        r = php("echo json_encode([molosoc_ll_packeta_label_format(null), molosoc_ll_packeta_label_format([]),"
+                "molosoc_ll_packeta_label_format(['packeta_label_format'=>'']),"
+                "molosoc_ll_packeta_label_format(['packeta_label_format'=>'A6 on A4; drop']),"
+                "molosoc_ll_packeta_label_format(['packeta_label_format'=>['A6 on A6']]),"
+                "MOLOSOC_LL_PACKETA_LABEL_OFFSET]);")
+        self.assertEqual(r, ["A6 on A4"] * 5 + [0])
+
+    def test_uses_packeta_stored_format(self):
+        r = php("echo json_encode([molosoc_ll_packeta_label_format(['packeta_label_format'=>'A6 on A4']),"
+                "molosoc_ll_packeta_label_format(['packeta_label_format'=>'A7 on A4'])]);")
+        self.assertEqual(r, ["A6 on A4", "A7 on A4"])
+
+    def test_fetch_source_uses_format_and_first_position(self):
+        src = LIVE.read_text(encoding="utf-8")
+        self.assertNotIn("'A6 on A6', 0", src)
+        self.assertIn("packetLabelPdf( $password, $packet, molosoc_ll_packeta_label_format_now(), MOLOSOC_LL_PACKETA_LABEL_OFFSET )", src)
