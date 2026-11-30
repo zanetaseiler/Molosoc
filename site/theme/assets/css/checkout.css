@@ -89,3 +89,75 @@
 .woocommerce-checkout .molosoc-checkout-terms a {
 	text-decoration: underline;
 }
+
+/* Issue #401: brand-ink buttons instead of WooCommerce's default purple
+   (#place_order and Packeta's "Vyberte místo vyzvednutí"). */
+.woocommerce-checkout #place_order,
+.woocommerce-checkout .packeta-widget-button .button.alt {
+	background: var(--color-cta-bg, #0c1115) !important;
+	border-color: var(--color-cta-bg, #0c1115) !important;
+	color: var(--color-cta-text, #fff) !important;
+}
+
+/* Issue #401: the PPL pickup-point picker was a 35px icon with the hint
+   "Kliknutím na ikonu vyberte místo". Same link, same click handler — only
+   shown as a labelled button; the plugin's icon inside it is hidden. */
+.woocommerce-checkout .pplcz-parcelshop-inner {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 0.35rem;
+	margin: 0.4rem 0 0.6rem;
+}
+.woocommerce-checkout .pplcz-parcelshop-inner div.pplcz-select-parcelshop {
+	flex: 0 0 auto;
+	width: auto !important;
+	height: auto !important;
+	max-width: none !important;
+	overflow: visible !important;
+}
+.woocommerce-checkout .pplcz-parcelshop-inner a.pplcz-select-parcelshop {
+	display: inline-flex;
+	align-items: center;
+	width: max-content !important;
+	height: auto !important;
+	padding: 0.55rem 0.9rem;
+	border-radius: 6px;
+	background: var(--color-cta-bg, #0c1115);
+	color: var(--color-cta-text, #fff);
+	font-size: 0.875rem;
+	font-weight: 600;
+	line-height: 1.2;
+	white-space: nowrap;
+	text-decoration: none;
+}
+.woocommerce-checkout .pplcz-parcelshop-inner a.pplcz-select-parcelshop img {
+	display: none !important;
+}
+html:lang(cs) .woocommerce-checkout .pplcz-parcelshop-inner a.pplcz-select-parcelshop::after {
+	content: "Vybrat výdejní místo";
+}
+html:not(:lang(cs)) .woocommerce-checkout .pplcz-parcelshop-inner a.pplcz-select-parcelshop::after {
+	content: "Choose pickup point";
+}
+.woocommerce-checkout .pplcz-selected-parcelshop {
+	font-size: 0.8125rem;
+	color: var(--color-ink-muted, #6a6b6c);
+}
+
+/* Issue #401: "Doručit na jinou adresu?" no longer a full-size heading. */
+.woocommerce-checkout h3#ship-to-different-address {
+	margin: 1rem 0 0.5rem;
+	font-family: inherit;
+	font-size: 1rem;
+}
+
+/* Issue #401: Christmas order deadline at the top of the checkout. */
+.woocommerce-checkout .molosoc-checkout-deadline {
+	margin: 0 0 1rem;
+	padding: 0.7rem 1rem;
+	border-radius: 8px;
+	background: var(--color-bg-alt, #efeee9);
+	font-size: 0.9375rem;
+	font-weight: 600;
+}

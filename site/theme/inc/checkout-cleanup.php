@@ -171,3 +171,58 @@ function molosoc_checkout_terms_notice() {
 	echo '<p class="molosoc-checkout-terms">' . sprintf( esc_html( $sentence ), $link( $terms_path, $terms ), $link( $privacy_path, $privacy ) ) . '</p>';
 }
 add_action( 'woocommerce_review_order_before_submit', 'molosoc_checkout_terms_notice' );
+
+/**
+ * Issue #401: Christmas order deadline at the top of the checkout, in the
+ * checkout's language. Shown only while the Christmas release flag is on and
+ * until the end of 18 December (site time zone); the date text comes from
+ * molosoc_xmas_facts(). Information only — nothing is read from or written to
+ * the cart or the order. The checkout is never page-cached, so the cut-off is
+ * evaluated per request.
+ */
+function molosoc_checkout_deadline_last_day() {
+	return (string) apply_filters( 'molosoc_checkout_deadline_last_day', '2026-12-18' );
+}
+
+function molosoc_checkout_deadline_text( $lang, $today = null ) {
+	if ( ! function_exists( 'molosoc_xmas_facts' ) || ! function_exists( 'molosoc_xmas_published' ) || ! molosoc_xmas_published() ) {
+		return '';
+	}
+	if ( null === $today ) {
+		$today = function_exists( 'current_time' ) ? current_time( 'Y-m-d' ) : gmdate( 'Y-m-d' );
+	}
+	if ( $today > molosoc_checkout_deadline_last_day() ) {
+		return '';
+	}
+	$en    = 'en' === $lang;
+	$facts = molosoc_xmas_facts( $en ? 'en' : 'cz' );
+	return $en
+		? sprintf( 'Order by %s for delivery before Christmas.', $facts['order_by'] )
+		: sprintf( 'Objednejte do %s, doručíme před Vánoci.', $facts['order_by'] );
+}
+
+function molosoc_checkout_deadline_notice() {
+	$lang = ( function_exists( 'pll_current_language' ) && 'en' === pll_current_language() ) ? 'en' : 'cz';
+	$text = molosoc_checkout_deadline_text( $lang );
+	if ( '' === $text ) {
+		return;
+	}
+	echo '<p class="molosoc-checkout-deadline">' . esc_html( $text ) . '</p>';
+}
+add_action( 'woocommerce_before_checkout_form', 'molosoc_checkout_deadline_notice', 5 );
+
+/**
+ * Issue #401: the PPL pickup-point link holds only an icon (hidden by
+ * checkout.css, which shows the label through ::after), so give it an
+ * accessible name. Re-applied after every order-review refresh, which
+ * re-renders the shipping rows. Checkout only; no click handler is touched.
+ */
+function molosoc_pplcz_link_label_script() {
+	if ( ! function_exists( 'is_checkout' ) || ! is_checkout() ) {
+		return;
+	}
+	$cz    = function_exists( 'pll_current_language' ) && 'cz' === pll_current_language();
+	$label = $cz ? 'Vybrat výdejní místo' : 'Choose pickup point';
+	echo '<script id="molosoc-pplcz-label">(function(){var l=' . wp_json_encode( $label ) . ';function s(){var a=document.querySelectorAll("a.pplcz-select-parcelshop");for(var i=0;i<a.length;i++){a[i].setAttribute("aria-label",l);}}s();if(window.jQuery){window.jQuery(document.body).on("updated_checkout",s);}})();</script>' . "\n";
+}
+add_action( 'wp_footer', 'molosoc_pplcz_link_label_script', 30 );
