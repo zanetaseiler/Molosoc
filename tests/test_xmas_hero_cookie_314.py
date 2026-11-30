@@ -53,6 +53,17 @@ def merge_base():
     return subprocess.run(["git", "merge-base", "HEAD", "origin/main"], cwd=REPO, capture_output=True, text=True).stdout.strip()
 
 
+
+def _only_loader_js_changed_397(repo, base):
+    """Issue #397 deliberately changes molosoc_delayed_third_party_loader_js() (load + 4 s
+    fallback, injected placeholders marked); everything else in the file stays pinned."""
+    import subprocess as _sp
+    path = "site/theme/inc/delayed-third-party.php"
+    old = _sp.run(["git", "show", f"{base}:{path}"], cwd=repo, capture_output=True, text=True).stdout
+    new = (repo / path).read_text(encoding="utf-8")
+    cut = lambda s: re.sub(r"function molosoc_delayed_third_party_loader_js\(\) \{.*?\n\}", "", s, flags=re.S)
+    return bool(old) and cut(old) == cut(new)
+
 class HeroLink(unittest.TestCase):
     LINK = 'href="#lpx-bundle" aria-label="<?php echo esc_attr( $t[\'pick\'] ); ?>" data-lpx-to-picker>'
 
@@ -201,6 +212,9 @@ class CookieBannerMobile(unittest.TestCase):
         watched = ["site/theme/assets/css/landing-b.css", "site/theme/assets/js/landing-b.js", "site/theme/assets/js/sticky-cta.js", "site/theme/inc/delayed-third-party.php"]
         # Issue #364 deliberately changes inc/landing-xmas.php (4–10 pair bundle); it is no longer watched here.
         changed = subprocess.run(["git", "diff", "--name-only", base, "--"] + watched, cwd=REPO, capture_output=True, text=True).stdout.split()
+        # Issue #397: only the loader JS function may differ in delayed-third-party.php.
+        if "site/theme/inc/delayed-third-party.php" in changed and _only_loader_js_changed_397(REPO, base):
+            changed.remove("site/theme/inc/delayed-third-party.php")
         self.assertEqual(changed, [])
 
 

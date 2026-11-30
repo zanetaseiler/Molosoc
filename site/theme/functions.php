@@ -48,6 +48,8 @@ require_once get_stylesheet_directory() . '/inc/landing-bf.php';
 require_once get_stylesheet_directory() . '/inc/xmas-bar.php';
 // Delayed gtag.js on the Christmas pages (Issue #301). Needs molosoc_is_xmas_landing() from landing-xmas.php above.
 require_once get_stylesheet_directory() . '/inc/delayed-third-party.php';
+// Mobile LCP before the Christmas ads (Issue #397): delayed Clarity, homepages in the #301 gate, homepage hero preloads. Needs delayed-third-party.php above.
+require_once get_stylesheet_directory() . '/inc/mobile-lcp-397.php';
 // Global sticky pill → Landing B (Issue #311). Needs landing-links.php and landing-xmas.php above.
 require_once get_stylesheet_directory() . '/inc/sticky-landing-b.php';
 

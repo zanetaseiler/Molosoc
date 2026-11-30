@@ -66,10 +66,16 @@ function molosoc_delayed_third_party_enabled() {
  * no dependencies; runs once per page.
  */
 function molosoc_delayed_third_party_loader_js() {
+	// Issue #397: the fallback waits 4 s after `load` before the idle callback
+	// (gtag.js + the Ads tag it pulls in were ~700 ms of main-thread work right
+	// after load — TBT 480–900 ms on PSI mobile); a touch/scroll still loads
+	// everything at once. Placeholders are marked when injected, so a second
+	// copy of this loader (printed in <head> by inc/mobile-lcp-397.php) never
+	// injects a script twice, and each copy picks up placeholders parsed after it.
 	return '(function(){var d=document,w=window,done=false,evs=["scroll","touchstart","pointerdown","keydown","mousemove"];'
 		. 'function go(){if(done){return;}done=true;evs.forEach(function(n){w.removeEventListener(n,go,{passive:true});});'
-		. 'var ps=d.querySelectorAll("script[data-molosoc-delayed-src]");for(var i=0;i<ps.length;i++){var s=d.createElement("script");s.async=true;s.src=ps[i].getAttribute("data-molosoc-delayed-src");d.head.appendChild(s);}}'
-		. 'function idle(){if("requestIdleCallback" in w){w.requestIdleCallback(go,{timeout:2500});}else{w.setTimeout(go,2000);}}'
+		. 'var ps=d.querySelectorAll("script[data-molosoc-delayed-src]:not([data-molosoc-injected])");for(var i=0;i<ps.length;i++){ps[i].setAttribute("data-molosoc-injected","1");var s=d.createElement("script");s.async=true;s.src=ps[i].getAttribute("data-molosoc-delayed-src");d.head.appendChild(s);}}'
+		. 'function idle(){w.setTimeout(function(){if("requestIdleCallback" in w){w.requestIdleCallback(go,{timeout:2500});}else{go();}},4000);}'
 		. 'evs.forEach(function(n){w.addEventListener(n,go,{passive:true});});'
 		. 'if(d.readyState==="complete"){idle();}else{w.addEventListener("load",idle);}})();';
 }
