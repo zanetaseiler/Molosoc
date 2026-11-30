@@ -234,7 +234,7 @@ class ReviewRequestTests(unittest.TestCase):
         self.assertNotIn("checked", r["html"])
         self.assertTrue(r["meta"]["_molosoc_review_request_notice"])
         self.assertNotIn("_molosoc_review_request_optout", r["meta"])
-        self.assertIn("one message", self.checkout("dry_run", post, "en")["html"])
+        self.assertIn("one e-mail asking for a review", self.checkout("dry_run", post, "en")["html"])  # Issue #399 wording
 
     def test_checkout_refusal_blocks_order_and_suppresses_email(self):
         r = self.checkout("live", {"molosoc_review_request_notice_shown": "1", "molosoc_review_request_refuse": "1", "billing_email": "a@example.cz"})

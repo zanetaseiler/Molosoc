@@ -79,3 +79,13 @@
 		font-size: 0.8125rem;
 	}
 }
+
+/* Issue #399: terms line above the place-order button. */
+.woocommerce-checkout .molosoc-checkout-terms {
+	margin: 0 0 0.75em;
+	font-size: 0.875em;
+	line-height: 1.5;
+}
+.woocommerce-checkout .molosoc-checkout-terms a {
+	text-decoration: underline;
+}

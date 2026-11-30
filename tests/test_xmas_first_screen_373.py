@@ -183,6 +183,13 @@ class Guardrails(unittest.TestCase):
                 "+\t\tesc_html( $is_cz ? 'Doprava od 79 Kč' : 'Shipping from 79 CZK' )",
             ])
             changed.remove("site/theme/inc/woocommerce-lang.php")
+        # Issue #399: checkout-cleanup.php and checkout.css may only GAIN lines
+        # (terms line above the place-order button, CZ COD fee name).
+        for f in ("site/theme/inc/checkout-cleanup.php", "site/theme/assets/css/checkout.css"):
+            if f in changed:
+                d = subprocess.run(["git", "diff", "-U0", base, "--", f], cwd=REPO, capture_output=True, text=True).stdout
+                self.assertEqual([l for l in d.splitlines() if l.startswith("-") and not l.startswith("---")], [], f)
+                changed.remove(f)
         self.assertEqual(changed, [])
         diff = subprocess.run(["git", "diff", "-U0", base, "--", "site/theme/functions.php"], cwd=REPO, capture_output=True, text=True).stdout
         self.assertEqual([l for l in diff.splitlines() if l.startswith("-") and not l.startswith("---")], [])

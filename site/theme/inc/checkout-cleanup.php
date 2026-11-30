@@ -119,3 +119,55 @@ function molosoc_enqueue_checkout_css() {
 	);
 }
 add_action( 'wp_enqueue_scripts', 'molosoc_enqueue_checkout_css', 20 );
+
+/**
+ * Issue #399: one name for the cash-on-delivery surcharge on the Czech
+ * checkout. PPL's COD fee is called "Příplatek za dobírku", Packeta
+ * (Zásilkovna) adds its own as "Přirážka za dobírku"; the shopper should see
+ * one line name whichever carrier is picked. Display name only — amount, tax
+ * and fee ID are untouched, no fee is added or removed. Runs last on the fee
+ * hook (like molosoc_en_cod_fee_rename(), which owns 'en'); explicit 'cz' only.
+ */
+function molosoc_cz_cod_fee_rename( $cart = null ) {
+	if ( ! function_exists( 'pll_current_language' ) || 'cz' !== pll_current_language() ) {
+		return;
+	}
+	if ( ! is_object( $cart ) || ! method_exists( $cart, 'get_fees' ) ) {
+		return;
+	}
+	$fees = $cart->get_fees();
+	if ( ! is_array( $fees ) ) {
+		return;
+	}
+	foreach ( $fees as $fee ) {
+		if ( is_object( $fee ) && isset( $fee->name ) && 'Přirážka za dobírku' === trim( (string) $fee->name ) ) {
+			$fee->name = 'Příplatek za dobírku';
+		}
+	}
+}
+add_action( 'woocommerce_cart_calculate_fees', 'molosoc_cz_cod_fee_rename', PHP_INT_MAX, 1 );
+
+/**
+ * Issue #399: right above the place-order button, tell the shopper that
+ * ordering accepts the Terms and link them (plus the privacy notice). The
+ * terms wrapper was empty, so the Terms were only reachable from the footer.
+ * Information line only: no checkbox is added, nothing becomes required and
+ * no option is read or written. Renders inside the AJAX-refreshed payment
+ * fragment, so it survives update_order_review.
+ */
+function molosoc_checkout_terms_text( $cz ) {
+	if ( $cz ) {
+		return array( 'Odesláním objednávky souhlasíte s %1$s a berete na vědomí %2$s.', 'obchodními podmínkami', 'zásady ochrany osobních údajů', '/obchodni-podminky/', '/zasady-ochrany-osobnich-udaju/' );
+	}
+	return array( 'By placing your order you agree to our %1$s and acknowledge our %2$s.', 'Terms of service', 'Privacy policy', '/terms-of-services/', '/privacy-policies/' );
+}
+
+function molosoc_checkout_terms_notice() {
+	$cz = function_exists( 'pll_current_language' ) && 'cz' === pll_current_language();
+	list( $sentence, $terms, $privacy, $terms_path, $privacy_path ) = molosoc_checkout_terms_text( $cz );
+	$link = static function ( $path, $text ) {
+		return '<a href="' . esc_url( home_url( $path ) ) . '" target="_blank" rel="noopener">' . esc_html( $text ) . '</a>';
+	};
+	echo '<p class="molosoc-checkout-terms">' . sprintf( esc_html( $sentence ), $link( $terms_path, $terms ), $link( $privacy_path, $privacy ) ) . '</p>';
+}
+add_action( 'woocommerce_review_order_before_submit', 'molosoc_checkout_terms_notice' );

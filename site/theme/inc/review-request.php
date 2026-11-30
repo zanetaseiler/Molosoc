@@ -432,13 +432,13 @@ add_action( 'template_redirect', 'molosoc_review_request_handle_optout', 1 );
 function molosoc_review_request_checkout_text( $cz ) {
 	if ( $cz ) {
 		return array(
-			'E-maily k objednávce, platbě a doručení dostanete automaticky. Odděleně od nich vám po nákupu pošleme jednu zprávu s prosbou o hodnocení produktu na webu MOLOSOC. Nejde o newsletter, nic dalšího v této věci posílat nebudeme a odhlásit se můžete i přímo v ní. Souhlas s obchodními podmínkami není souhlasem s marketingem a nákupu se toto pole nijak netýká.',
+			'Po nákupu vám pošleme jeden e-mail s prosbou o hodnocení (žádný newsletter, odhlásit se můžete zde i v něm).', // Issue #399: shortened; same disclosure.
 			'Nechci dostat tuto jednu zprávu s prosbou o hodnocení',
 			'Informace o zpracování osobních údajů',
 		);
 	}
 	return array(
-		'You will receive the e-mails about your order, payment and delivery automatically. Separately, after your purchase we will send you one message asking you to review the product on MOLOSOC. It is not a newsletter, we will send nothing else about it, and you can also opt out in the message itself. Accepting the Terms is not marketing consent, and this option does not affect your purchase.',
+		'After your purchase we will send you one e-mail asking for a review (no newsletter; you can opt out here or in that e-mail).', // Issue #399
 		'I do not want to receive this one review-request message',
 		'Information on personal data processing',
 	);
