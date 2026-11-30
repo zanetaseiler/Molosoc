@@ -55,7 +55,7 @@ $copy = array(
 		'sub'       => 'Malý dárek pro maminku, partnera nebo někoho, na kom vám záleží. MOLOSOC pomáhá proměnit obyčejný krém na nohy v jednoduchý pečující rituál.',
 		'ship'      => 'Doprava od ' . $lpx_fcz['ship_from'] . ' Kč',
 		'deadline'  => sprintf( 'Objednejte do %s, doručíme před Vánoci.', $lpx_fcz['order_by'] ),
-		'cod'       => molosoc_cod_cz_text(),
+		'cod'       => molosoc_cod_cz_text() . sprintf( ' Příplatek %d Kč.', $lpx_fcz['cod_fee'] ), // Issue #399
 		'cod_label' => 'Dobírka:',
 		'cta'       => 'Do košíku', // Issue #373 (was 'Pokračovat k pokladně'); the flow is unchanged: add the bundle, then the checkout.
 		'pairs'     => array( 1 => '1 pár', 2 => '2 páry', 3 => '3 páry' ),
@@ -73,7 +73,7 @@ $copy = array(
 		'size_hint' => 'Řiďte se podle velikosti bot.', // Žaneta, Issue #307
 		'facts'     => array(
 			array( 'size', sprintf( 'Velikost: M = %s · L = %s (podle velikosti bot)', $lpx_fcz['size_m'], $lpx_fcz['size_l'] ) ),
-			array( 'ship', sprintf( 'Doprava od %d Kč · můžete platit i dobírkou', $lpx_fcz['ship_from'] ) ),
+			array( 'ship', sprintf( 'Doprava %d–%d Kč · dobírka +%d Kč', $lpx_fcz['ship_from'], $lpx_fcz['ship_to'], $lpx_fcz['cod_fee'] ) ), // Issue #399: the checkout total, not only the cheapest line.
 			array( 'date', sprintf( 'Objednejte do %s, doručíme před Vánoci', $lpx_fcz['order_by'] ) ),
 		),
 		'bundle_h'  => 'Vyberte dárkový set',
@@ -95,7 +95,7 @@ $copy = array(
 		'faq_h'     => 'Časté otázky',
 		'faq'       => array(
 			array( 'Jakou velikost vybrat?', sprintf( 'M sedí na velikost nohy %s, L na %s. Pokud si nejste jistí, zeptejte se obdarovaného na velikost bot.', $lpx_fcz['size_m'], $lpx_fcz['size_l'] ) ),
-			array( 'Kolik stojí doprava a platba?', sprintf( 'Doprava od %d Kč. Objednejte do %s, doručíme před Vánoci. Platbu a dopravu vybíráte v pokladně; ', $lpx_fcz['ship_from'], $lpx_fcz['order_by'] ) . molosoc_cod_cz_text() ),
+			array( 'Kolik stojí doprava a platba?', sprintf( 'Doprava stojí %d–%d Kč podle dopravce (PPL nebo Zásilkovna). Platba kartou, Apple Pay, Google Pay nebo převodem je bez příplatku, dobírka stojí %d Kč navíc. Objednejte do %s, doručíme před Vánoci.', $lpx_fcz['ship_from'], $lpx_fcz['ship_to'], $lpx_fcz['cod_fee'], $lpx_fcz['order_by'] ) ), // Issue #399
 			array( 'Jak se o návleky starat?', 'Po použití je umyjte mýdlem a vodou, nechte uschnout a použijte znovu.' ),
 			array( 'Je to vhodné jako dárek?', 'Ano – je to malý praktický dárek k domácí péči o nohy. Dárkové balení v ceně není; objednávka přijde v běžném balení.' ),
 		),

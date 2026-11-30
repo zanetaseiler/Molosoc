@@ -268,7 +268,7 @@ function molosoc_bf_copy( $lang ) {
 		'clip_play'  => 'Přehrát video',
 		'ship'       => 'Doprava od ' . $f['ship_from'] . ' Kč',
 		'deadline'   => molosoc_bf_until_text( 'cz' ), // Issue #382: hero line under the price + the order block lede.
-		'cod'        => molosoc_cod_cz_text(),
+		'cod'        => molosoc_cod_cz_text() . sprintf( ' Příplatek %d Kč.', $f['cod_fee'] ), // Issue #399
 		'cod_label'  => 'Dobírka:',
 		'cta'        => 'Do košíku',
 		'pairs'      => array( 1 => '1 pár', 2 => '2 páry', 3 => '3 páry' ),
@@ -286,7 +286,7 @@ function molosoc_bf_copy( $lang ) {
 		'size_hint'  => 'Řiďte se podle velikosti bot.',
 		'facts'      => array(
 			array( 'size', sprintf( 'Velikost: M = %s · L = %s (podle velikosti bot)', $f['size_m'], $f['size_l'] ) ),
-			array( 'ship', sprintf( 'Doprava od %d Kč · můžete platit i dobírkou', $f['ship_from'] ) ),
+			array( 'ship', sprintf( 'Doprava %d–%d Kč · dobírka +%d Kč', $f['ship_from'], $f['ship_to'], $f['cod_fee'] ) ), // Issue #399
 		),
 		'bundle_h'   => 'Vyberte svůj set',
 		'pick'       => 'Vybrat set',
@@ -308,7 +308,7 @@ function molosoc_bf_copy( $lang ) {
 		'faq'        => array(
 			array( 'Jakou velikost vybrat?', sprintf( 'M sedí na velikost nohy %s, L na %s. Řiďte se podle velikosti bot.', $f['size_m'], $f['size_l'] ) ),
 			array( 'Můžu v jednom setu kombinovat velikosti?', 'Ano – u každého páru zvolíte M nebo L zvlášť; u 4 a více párů nastavíte počet párů každé velikosti.' ),
-			array( 'Kolik stojí doprava a platba?', sprintf( 'Doprava od %d Kč. Platbu a dopravu vybíráte v pokladně; ', $f['ship_from'] ) . molosoc_cod_cz_text() ),
+			array( 'Kolik stojí doprava a platba?', sprintf( 'Doprava stojí %d–%d Kč podle dopravce (PPL nebo Zásilkovna). Platba kartou, Apple Pay, Google Pay nebo převodem je bez příplatku, dobírka stojí %d Kč navíc.', $f['ship_from'], $f['ship_to'], $f['cod_fee'] ) ), // Issue #399
 			array( 'Jak se o návleky starat?', 'Po použití je umyjte mýdlem a vodou, nechte uschnout a použijte znovu.' ),
 		),
 	);

@@ -20,11 +20,14 @@ class CheckoutNotice341(unittest.TestCase):
     def test_cz_en_explain_transactional_vs_review_and_link_privacy(self):
         cz = checkout(SHOWN)["html"]
         en = checkout(SHOWN, "en")["html"]
-        self.assertIn("automaticky", cz); self.assertIn("newsletter", cz)
+        # Issue #399 shortened the notice to one sentence; it still says it is one
+        # review e-mail, not a newsletter, with an opt-out here and in the e-mail.
+        self.assertIn("jeden e-mail s prosbou o hodnocení", cz); self.assertIn("žádný newsletter", cz)
+        self.assertIn("odhlásit se můžete zde i v něm", cz)
         self.assertIn("/zasady-ochrany-osobnich-udaju/", cz)
-        self.assertIn("automatically", en); self.assertIn("not a newsletter", en)
+        self.assertIn("one e-mail asking for a review", en); self.assertIn("no newsletter", en)
+        self.assertIn("opt out here or in that e-mail", en)
         self.assertIn("/privacy-policies/", en)
-        self.assertIn("not marketing consent", en)
 
     def test_default_keeps_order_eligible_and_declined_blocks_it(self):
         d = checkout(SHOWN)

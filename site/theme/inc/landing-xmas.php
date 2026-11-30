@@ -69,7 +69,7 @@ function molosoc_is_xmas_landing() {
  * or the checkout.
  *
  * @param string $lang 'cz' | 'en'.
- * @return array size_m / size_l (shoe-size ranges), ship_from (int, CZK), order_by (date as text).
+ * @return array size_m / size_l (shoe-size ranges), ship_from / ship_to / cod_fee (int, CZK), order_by (date as text).
  */
 function molosoc_xmas_facts( $lang ) {
 	$en = 'en' === $lang;
@@ -77,6 +77,8 @@ function molosoc_xmas_facts( $lang ) {
 		'size_m'    => '36–39',
 		'size_l'    => $en ? '39.5–44' : '39,5–44',
 		'ship_from' => 79,
+		'ship_to'   => 109, // Issue #399: dearest carrier (PPL/Z-BOX address delivery).
+		'cod_fee'   => 29,  // Issue #399: one COD surcharge for every carrier (Žaneta, 2026-11-30).
 		'order_by'  => $en ? '18 December' : '18. prosince',
 	);
 }

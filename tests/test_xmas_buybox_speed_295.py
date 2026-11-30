@@ -62,8 +62,8 @@ def facts_block(lang):
 
 
 FACTS = {
-    "cz": {"size_m": "36–39", "size_l": "39,5–44", "ship_from": 79, "order_by": "18. prosince"},
-    "en": {"size_m": "36–39", "size_l": "39.5–44", "ship_from": 79, "order_by": "18 December"},
+    "cz": {"size_m": "36–39", "size_l": "39,5–44", "ship_from": 79, "ship_to": 109, "cod_fee": 29, "order_by": "18. prosince"},
+    "en": {"size_m": "36–39", "size_l": "39.5–44", "ship_from": 79, "ship_to": 109, "cod_fee": 29, "order_by": "18 December"},
 }
 
 
@@ -73,6 +73,8 @@ class OneSourceOfTruth(unittest.TestCase):
         self.assertIn("'size_m'    => '36–39',", fn)
         self.assertIn("'size_l'    => $en ? '39.5–44' : '39,5–44',", fn)
         self.assertIn("'ship_from' => 79,", fn)
+        self.assertIn("'ship_to'   => 109,", fn)  # Issue #399
+        self.assertIn("'cod_fee'   => 29,", fn)  # Issue #399
         self.assertIn("'order_by'  => $en ? '18 December' : '18. prosince',", fn)
         self.assertIn("$lpx_fcz   = molosoc_xmas_facts( 'cz' );", PART)
         self.assertIn("$lpx_fen   = molosoc_xmas_facts( 'en' );", PART)
@@ -89,7 +91,7 @@ class OneSourceOfTruth(unittest.TestCase):
         self.assertIn("'sizes'     => array( 'M' => 'M (' . $lpx_fcz['size_m'] . ')', 'L' => 'L (' . $lpx_fcz['size_l'] . ')' ),", PART)
         self.assertIn("'sizes'     => array( 'M' => 'M (EU ' . $lpx_fen['size_m'] . ')', 'L' => 'L (EU ' . $lpx_fen['size_l'] . ')' ),", PART)
         self.assertIn("sprintf( 'M sedí na velikost nohy %s, L na %s. Pokud si nejste jistí, zeptejte se obdarovaného na velikost bot.', $lpx_fcz['size_m'], $lpx_fcz['size_l'] )", PART)
-        self.assertIn("sprintf( 'Doprava od %d Kč. Objednejte do %s, doručíme před Vánoci. Platbu a dopravu vybíráte v pokladně; ', $lpx_fcz['ship_from'], $lpx_fcz['order_by'] ) . molosoc_cod_cz_text()", PART)
+        self.assertIn("sprintf( 'Doprava stojí %d–%d Kč podle dopravce (PPL nebo Zásilkovna). Platba kartou, Apple Pay, Google Pay nebo převodem je bez příplatku, dobírka stojí %d Kč navíc. Objednejte do %s, doručíme před Vánoci.', $lpx_fcz['ship_from'], $lpx_fcz['ship_to'], $lpx_fcz['cod_fee'], $lpx_fcz['order_by'] )", PART)  # Issue #399
         self.assertIn("sprintf( 'M fits shoe sizes EU %s, L fits %s. If unsure, ask the recipient for their shoe size.', $lpx_fen['size_m'], $lpx_fen['size_l'] )", PART)
         self.assertIn("sprintf( 'Shipping from %d CZK. Order by %s for delivery before Christmas. Shipping and payment methods are chosen at checkout.', $lpx_fen['ship_from'], $lpx_fen['order_by'] )", PART)
         # The FAQ itself (four items, <details>) is unchanged.
@@ -102,7 +104,7 @@ class InfoBlock(unittest.TestCase):
     EXPECTED = {
         "cz": [
             "Velikost: M = 36–39 · L = 39,5–44 (podle velikosti bot)",
-            "Doprava od 79 Kč · můžete platit i dobírkou",
+            "Doprava 79–109 Kč · dobírka +29 Kč",  # Issue #399
             "Objednejte do 18. prosince, doručíme před Vánoci",
         ],
         "en": [
@@ -175,7 +177,7 @@ class InfoBlock(unittest.TestCase):
         # Issue #297: cash on delivery exists only for CZ/SK, so the EN copy never mentions it.
         en = PART_CODE[PART_CODE.index("'en' => array("):]
         self.assertNotIn("cash on delivery", en.lower())
-        self.assertIn("můžete platit i dobírkou", PART_CODE)
+        self.assertIn("dobírka +%d Kč", PART_CODE)  # Issue #399
         self.assertIn("$default = array( 1 => 209 );", INC)  # Issue #364: 209, then 199 per pair up to max (totals in test_landing_xmas_multi_364)
 
 

@@ -254,7 +254,7 @@ class PreLaunch269(unittest.TestCase):
         cz = "Objednejte do %s, doručíme před Vánoci"
         en = "Order by %s for delivery before Christmas"
         self.assertEqual(PART.count(cz + ".', $lpx_fcz['order_by'] )"), 1)  # deadline key
-        self.assertIn(cz + ". Platbu a dopravu vybíráte v pokladně; ', $lpx_fcz['ship_from'], $lpx_fcz['order_by'] )", PART)  # FAQ
+        self.assertIn(cz + ".', $lpx_fcz['ship_from'], $lpx_fcz['ship_to'], $lpx_fcz['cod_fee'], $lpx_fcz['order_by'] )", PART)  # FAQ (Issue #399 wording)
         self.assertEqual(PART.count(en + ".', $lpx_fen['order_by'] )"), 1)
         self.assertIn(en + ". Shipping and payment methods are chosen at checkout.', $lpx_fen['ship_from'], $lpx_fen['order_by'] )", PART)
         self.assertNotIn("18. prosince", PART_CODE)  # the header comment may still name the date
