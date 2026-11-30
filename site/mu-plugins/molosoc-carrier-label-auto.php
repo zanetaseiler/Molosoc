@@ -954,14 +954,20 @@ function molosoc_la_page_enabled(): bool {
 /**
  * Pure summary of Packeta's own auto-submission setting (option `packetery_auto_submission`):
  * whether it is allowed and which event it uses for COD and Comgate. Strings only.
+ * Issue #395: Packeta stores each entry as an array `['event' => '...']`; a plain string
+ * is still accepted.
  */
 function molosoc_la_packeta_autosubmit_summary( $opt ): array {
 	$opt    = is_array( $opt ) ? $opt : array();
 	$events = is_array( $opt['payment_method_events'] ?? null ) ? $opt['payment_method_events'] : array();
 	$pick   = static function ( array $ids ) use ( $events ): string {
 		foreach ( $ids as $id ) {
-			if ( isset( $events[ $id ] ) && is_string( $events[ $id ] ) && '' !== $events[ $id ] ) {
-				return $events[ $id ];
+			$ev = $events[ $id ] ?? null;
+			if ( is_array( $ev ) ) {
+				$ev = $ev['event'] ?? null;
+			}
+			if ( is_string( $ev ) && '' !== $ev ) {
+				return $ev;
 			}
 		}
 		return '-';
