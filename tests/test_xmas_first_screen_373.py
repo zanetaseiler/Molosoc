@@ -52,6 +52,17 @@ def rule(css, selector):
     return m.group(1)
 
 
+
+def _only_loader_js_changed_397(repo, base):
+    """Issue #397 deliberately changes molosoc_delayed_third_party_loader_js() (load + 4 s
+    fallback, injected placeholders marked); everything else in the file stays pinned."""
+    import subprocess as _sp
+    path = "site/theme/inc/delayed-third-party.php"
+    old = _sp.run(["git", "show", f"{base}:{path}"], cwd=repo, capture_output=True, text=True).stdout
+    new = (repo / path).read_text(encoding="utf-8")
+    cut = lambda s: re.sub(r"function molosoc_delayed_third_party_loader_js\(\) \{.*?\n\}", "", s, flags=re.S)
+    return bool(old) and cut(old) == cut(new)
+
 class ButtonLabel(unittest.TestCase):
     def test_cz_and_en_labels(self):
         self.assertIn("'cta'       => 'Do košíku',", PART)
@@ -161,6 +172,9 @@ class Guardrails(unittest.TestCase):
         # The #375 follow-up adds AVIF copies of the hero (new files) and changes the
         # product-page shipping note 69 -> 79 Kč in woocommerce-lang.php (that line only).
         changed = [c for c in changed if not re.search(r"landing-xmas/MOLOSOC_Christmas_Gift_Scene_01(-(480|768|1080))?\.avif$", c)]
+        # Issue #397: only the loader JS function may differ in delayed-third-party.php.
+        if "site/theme/inc/delayed-third-party.php" in changed and _only_loader_js_changed_397(REPO, base):
+            changed.remove("site/theme/inc/delayed-third-party.php")
         if "site/theme/inc/woocommerce-lang.php" in changed:
             wl = subprocess.run(["git", "diff", "-U0", base, "--", "site/theme/inc/woocommerce-lang.php"], cwd=REPO, capture_output=True, text=True).stdout
             body = [l for l in wl.splitlines() if l[:1] in "+-" and not l.startswith(("+++", "---"))]

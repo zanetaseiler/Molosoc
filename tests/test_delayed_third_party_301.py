@@ -74,12 +74,15 @@ class TagFilter(unittest.TestCase):
         js = loader_js()
         self.assertIn('evs=["scroll","touchstart","pointerdown","keydown","mousemove"]', js)
         self.assertIn("if(done){return;}done=true;", js)
-        self.assertIn('querySelectorAll("script[data-molosoc-delayed-src]")', js)
+        # Issue #397: injected placeholders are marked, so a second loader copy never injects twice.
+        self.assertIn('querySelectorAll("script[data-molosoc-delayed-src]:not([data-molosoc-injected])")', js)
+        self.assertIn('ps[i].setAttribute("data-molosoc-injected","1");', js)
         self.assertIn('s.async=true;s.src=ps[i].getAttribute("data-molosoc-delayed-src");d.head.appendChild(s);', js)
-        self.assertIn('if("requestIdleCallback" in w){w.requestIdleCallback(go,{timeout:2500});}else{w.setTimeout(go,2000);}', js)
+        # Issue #397: the no-interaction fallback is load + 4 s, then idle.
+        self.assertIn('function idle(){w.setTimeout(function(){if("requestIdleCallback" in w){w.requestIdleCallback(go,{timeout:2500});}else{go();}},4000);}', js)
         self.assertIn('if(d.readyState==="complete"){idle();}else{w.addEventListener("load",idle);}', js)
         self.assertIn("{passive:true}", js)
-        self.assertLess(len(js), 800)
+        self.assertLess(len(js), 900)
         # The loader never touches dataLayer/gtag/consent: those inline blocks keep running as before.
         for word in ("dataLayer", "gtag(", "consent"):
             self.assertNotIn(word, js, word)
