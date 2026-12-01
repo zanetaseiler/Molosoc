@@ -54,7 +54,8 @@ Refusals → `attention` + one alert, no create. Each refusal is a check on the 
 |---|---|
 | `ppl_validation_failed` | The plugin's validator (`pplcz_validate`, the same one as the batch screen) reports any error. |
 | `ppl_method_ambiguous` / `ppl_method_unknown` | Not exactly one `pplcz_*` method, or not `pplcz_SMAR` / `pplcz_SBOX` / `pplcz_PRIV`. |
-| `ppl_parcel_missing` / `ppl_parcel_unexpected` | SMAR/SBOX without a pickup point or ParcelBox code; PRIV with one. |
+| `ppl_parcel_missing` / `ppl_parcel_unexpected` | SMAR/SBOX without a pickup point or ParcelBox code; PRIV with one. Since Issue #403 the pickup point is read from the order's `pplcz_parcelshop_data` shipping item meta and the plugin's `ParcelData` row (the plugin's `ParcelAddressModel` has no code); see `docs/carrier-label-ppl-parcel-403.md`. |
+| `ppl_parcel_mismatch` / `ppl_parcel_type_unexpected` | Issue #403: the code PPL would receive differs from the chosen one or the pickup point is not CZ; access point type not allowed for the method (SBOX: ParcelBox only). |
 | `ppl_not_cz`, `ppl_currency_unexpected` | Recipient country is not `CZ`, or the currency is not `CZK`. |
 | `ppl_sender_mismatch` | The sender address is not id **3**. |
 | `ppl_cod_mismatch`, `ppl_cod_vs_invalid`, `ppl_cod_unexpected` | COD order: the plugin's COD amount or currency differs from the order total, or the variable symbol is not 1 to 10 digits. Card order: a COD amount is set. |

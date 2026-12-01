@@ -23,7 +23,8 @@
  *   - Shipment data comes from the PPL plugin's own order → ShipmentModel conversion and
  *     its own validator (the same code the admin uses). Nothing is invented. On top of
  *     that, molosoc_lppl_check() refuses (`attention`) anything unusual: not CZ, missing
- *     pickup point for SMAR/SBOX, COD amount/currency/variable symbol not matching the
+ *     pickup point for SMAR/SBOX (Issue #403: read from the order's pplcz_parcelshop_data),
+ *     COD amount/currency/variable symbol not matching the
  *     order, unexpected sender address, unknown method, more than one package.
  *   - The shipment is created through the plugin's own batch (BatchData + ShipmentData +
  *     CPLOperation::createPackages), so it shows in the order's PPL box and the plugin's
@@ -53,6 +54,12 @@ const MOLOSOC_LPPL_SENDER_ID     = 3;                             // PPL plugin 
 const MOLOSOC_LPPL_PRINT         = '4/PDF';                       // A4, 4 labels per page, first position.
 const MOLOSOC_LPPL_METHODS       = array( 'pplcz_SMAR', 'pplcz_SBOX', 'pplcz_PRIV' );
 const MOLOSOC_LPPL_PARCEL_METHODS = array( 'pplcz_SMAR', 'pplcz_SBOX' );
+// Access point types the PPL CZ 1.1.3 plugin allows per method (MethodSetting: SMAR/SMAD all three, SBOX/SBOD ParcelBox only).
+const MOLOSOC_LPPL_PARCEL_TYPES  = array(
+	'pplcz_SMAR' => array( 'ParcelShop', 'ParcelBox', 'AlzaBox' ),
+	'pplcz_SBOX' => array( 'ParcelBox' ),
+);
+const MOLOSOC_LPPL_PARCEL_ITEM_META = 'pplcz_parcelshop_data';    // Shipping item meta the plugin's checkout writes.
 const MOLOSOC_LPPL_REMOTE_STATES = array( 'InProgress', 'InProcess', 'Accepted', 'Complete', 'Error' );
 const MOLOSOC_LPPL_PENDING_STATES = array( 'InProgress', 'InProcess', 'Accepted' );
 const MOLOSOC_LPPL_LABEL_TIMEOUT = 30;
@@ -100,8 +107,15 @@ function molosoc_lppl_is_remote( array $s ): bool {
  * Pure refusal check on facts taken from the PPL plugin's own ShipmentModel for the order.
  * Returns '' when the shipment may be created, otherwise a reason code (`attention`).
  * Facts: method_ids (all shipping method ids on the order), errors (validator error
- * count), service_code, has_parcel, parcel_code, country, sender_id, payment_cod,
- * order_total, currency, cod_value, cod_currency, cod_vs, packages.
+ * count), service_code, has_parcel, parcel_code, parcel_meta, country, sender_id,
+ * payment_cod, order_total, currency, cod_value, cod_currency, cod_vs, packages.
+ *
+ * Pickup point (Issue #403): the source of truth is the order's `pplcz_*` shipping item
+ * meta `pplcz_parcelshop_data` (`parcel_meta`: code, type, country), written by the
+ * plugin's checkout. `parcel_code` is the code PPL will actually receive: the plugin's
+ * ParcelData row the model points to (CPLBatchShipmentDenormalizer sends
+ * ParcelData::get_code()). The plugin's ParcelAddressModel never carries the code, so it
+ * is not read from the model.
  */
 function molosoc_lppl_check( array $f ): string {
 	$ppl = array_values(
@@ -131,9 +145,11 @@ function molosoc_lppl_check( array $f ): string {
 	if ( 'CZK' !== (string) ( $f['currency'] ?? '' ) ) {
 		return 'ppl_currency_unexpected';
 	}
-	$has_parcel = ! empty( $f['has_parcel'] ) && '' !== trim( (string) ( $f['parcel_code'] ?? '' ) );
-	if ( in_array( $method, MOLOSOC_LPPL_PARCEL_METHODS, true ) && ! $has_parcel ) {
-		return 'ppl_parcel_missing';
+	if ( in_array( $method, MOLOSOC_LPPL_PARCEL_METHODS, true ) ) {
+		$why = molosoc_lppl_parcel_check( $method, $f );
+		if ( '' !== $why ) {
+			return $why;
+		}
 	}
 	if ( ! in_array( $method, MOLOSOC_LPPL_PARCEL_METHODS, true ) && ! empty( $f['has_parcel'] ) ) {
 		return 'ppl_parcel_unexpected';
@@ -157,6 +173,47 @@ function molosoc_lppl_check( array $f ): string {
 	}
 	if ( 1 !== (int) ( $f['packages'] ?? 0 ) ) {
 		return 'ppl_packages_unexpected';
+	}
+	return '';
+}
+
+/**
+ * Pure: the pickup point fields of the plugin's `pplcz_parcelshop_data` shipping item meta
+ * (an array as pplcz_normalize() stores it; an object is accepted too). Anything else → [].
+ */
+function molosoc_lppl_parcel_fields( $meta ): array {
+	if ( is_object( $meta ) ) {
+		$meta = get_object_vars( $meta );
+	}
+	if ( ! is_array( $meta ) ) {
+		return array();
+	}
+	$str = static function ( $v ): string {
+		return is_scalar( $v ) ? trim( (string) $v ) : '';
+	};
+	return array(
+		'code'    => $str( $meta['code'] ?? '' ),
+		'type'    => $str( $meta['accessPointType'] ?? '' ),
+		'country' => $str( $meta['country'] ?? '' ),
+	);
+}
+
+/**
+ * Pure pickup point check for SMAR/SBOX (Issue #403). '' when the shipment will reach PPL
+ * with the pickup point the customer chose, otherwise a reason code.
+ */
+function molosoc_lppl_parcel_check( string $method, array $f ): string {
+	$meta = is_array( $f['parcel_meta'] ?? null ) ? $f['parcel_meta'] : array();
+	$want = trim( (string) ( $meta['code'] ?? '' ) );
+	$sent = trim( (string) ( $f['parcel_code'] ?? '' ) );
+	if ( empty( $f['has_parcel'] ) || '' === $want || '' === $sent ) {
+		return 'ppl_parcel_missing';
+	}
+	if ( $sent !== $want || 'CZ' !== (string) ( $meta['country'] ?? '' ) ) {
+		return 'ppl_parcel_mismatch';
+	}
+	if ( ! in_array( (string) ( $meta['type'] ?? '' ), MOLOSOC_LPPL_PARCEL_TYPES[ $method ] ?? array(), true ) ) {
+		return 'ppl_parcel_type_unexpected';
 	}
 	return '';
 }
@@ -389,6 +446,7 @@ function molosoc_lppl_plugin_available(): bool {
 		&& class_exists( '\PPLCZ\Admin\CPLOperation' ) && class_exists( '\PPLCZ\Data\ShipmentData' )
 		&& class_exists( '\PPLCZ\Data\BatchData' ) && class_exists( '\PPLCZ\Data\PackageData' )
 		&& class_exists( '\PPLCZ\Model\Model\ShipmentModel' ) && class_exists( '\PPLCZ\Admin\Errors' )
+		&& class_exists( '\PPLCZ\Data\ParcelData' )
 		&& function_exists( 'pplcz_denormalize' ) && function_exists( 'pplcz_validate' );
 }
 
@@ -424,13 +482,40 @@ function molosoc_lppl_model_now( int $order_id ): array {
 	return array( $order, $model, $errors );
 }
 
+/**
+ * The order's pickup point as the plugin's checkout stored it: `pplcz_parcelshop_data` on
+ * the first `pplcz_*` shipping item (the same item the plugin's getOrderCartData() reads).
+ */
+function molosoc_lppl_parcel_meta( $order ): array {
+	foreach ( (array) $order->get_shipping_methods() as $m ) {
+		if ( 0 === strpos( (string) $m->get_method_id(), 'pplcz_' ) ) {
+			return molosoc_lppl_parcel_fields( $m->get_meta( MOLOSOC_LPPL_PARCEL_ITEM_META ) );
+		}
+	}
+	return array();
+}
+
+/**
+ * The pickup point code PPL will receive: the plugin's ParcelData row the model points to
+ * (ShipmentData::parcel_id = ParcelAddressModel::getId(); the CPL create sends that row's
+ * code). The plugin's ParcelAddressModel itself has no code (1.1.3 never sets it).
+ */
+function molosoc_lppl_parcel_code( $model ): string {
+	$parcel = $model->getHasParcel() ? $model->getParcel() : null;
+	$id     = $parcel ? (int) $parcel->getId() : 0;
+	if ( $id <= 0 ) {
+		return '';
+	}
+	$row = new \PPLCZ\Data\ParcelData( $id );
+	return (int) $row->get_id() === $id ? trim( (string) $row->get_code() ) : '';
+}
+
 /** Facts for molosoc_lppl_check(): codes and amounts only. */
 function molosoc_lppl_facts( $order, $model, $errors ): array {
 	$methods = array();
 	foreach ( (array) $order->get_shipping_methods() as $m ) {
 		$methods[] = (string) $m->get_method_id();
 	}
-	$parcel    = $model->getHasParcel() ? $model->getParcel() : null;
 	$recipient = $model->getRecipient();
 	$sender    = $model->getSender();
 	return array(
@@ -438,7 +523,8 @@ function molosoc_lppl_facts( $order, $model, $errors ): array {
 		'errors'       => is_object( $errors ) && method_exists( $errors, 'has_errors' ) && $errors->has_errors() ? count( $errors->get_error_codes() ) : 0,
 		'service_code' => (string) $model->getServiceCode(),
 		'has_parcel'   => (bool) $model->getHasParcel(),
-		'parcel_code'  => $parcel ? (string) $parcel->getCode() : '',
+		'parcel_code'  => molosoc_lppl_parcel_code( $model ),
+		'parcel_meta'  => molosoc_lppl_parcel_meta( $order ),
 		'country'      => $recipient ? (string) $recipient->getCountry() : '',
 		'sender_id'    => $sender ? (int) $sender->getId() : 0,
 		'payment_cod'  => 'cod' === (string) $order->get_payment_method(),

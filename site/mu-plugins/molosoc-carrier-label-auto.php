@@ -219,6 +219,9 @@ function molosoc_la_hint( string $reason ): string {
 		'ppl_shared_batch_manual'         => 'PPL zásilka je v ručně vytvořené dávce s dalšími objednávkami. Štítek vytiskněte ručně.',
 		'ppl_validation_failed'           => 'PPL plugin hlásí chyby v údajích zásilky (adresa, výdejní místo, hmotnost). Opravte je a štítek vytvořte ručně.',
 		'ppl_parcel_missing'              => 'PPL: chybí výdejní místo nebo ParcelBox. Štítek vytvořte ručně.',
+		// Issue #403.
+		'ppl_parcel_mismatch'             => 'PPL: výdejní místo v pluginu PPL nesouhlasí s výběrem zákazníka (nebo není v ČR). Zkontrolujte box PPL a štítek vytvořte ručně.',
+		'ppl_parcel_type_unexpected'      => 'PPL: typ výdejního místa neodpovídá zvolené dopravě (PPL ParcelBox jen do ParcelBoxu). Štítek vytvořte ručně.',
 		'ppl_not_cz'                      => 'PPL: doručení mimo ČR. Štítek vytvořte ručně.',
 		'ppl_cod_mismatch'                => 'PPL: dobírka nesouhlasí s objednávkou. Štítek vytvořte ručně.',
 		'ppl_sender_mismatch'             => 'PPL: neočekávaná adresa odesílatele v nastavení pluginu PPL. Štítek vytvořte ručně.',
