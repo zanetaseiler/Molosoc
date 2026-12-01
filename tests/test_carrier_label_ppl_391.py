@@ -48,7 +48,7 @@ def snap(**kw):
 
 def facts(**kw):
     f = dict(method_ids=["pplcz_SMAR"], errors=0, service_code="SMAD", has_parcel=True, parcel_code="KM12345",
-             country="CZ", sender_id=3, payment_cod=True, order_total=1290.0, currency="CZK",
+             parcel_meta=dict(code="KM12345", type="ParcelShop", country="CZ"), country="CZ", sender_id=3, payment_cod=True, order_total=1290.0, currency="CZK",
              cod_value=1290.0, cod_currency="CZK", cod_vs="0000000077", packages=1)
     f.update(kw)
     return f
@@ -111,7 +111,7 @@ class Check(unittest.TestCase):
 
     def test_ok_for_smar_sbox_priv(self):
         self.assertEqual(self.check(), "")
-        self.assertEqual(self.check(method_ids=["pplcz_SBOX"]), "")
+        self.assertEqual(self.check(method_ids=["pplcz_SBOX"], parcel_meta=dict(code="KM12345", type="ParcelBox", country="CZ")), "")
         self.assertEqual(self.check(method_ids=["pplcz_PRIV"], has_parcel=False, parcel_code=""), "")
         self.assertEqual(self.check(payment_cod=False, cod_value=None, cod_vs="", cod_currency=""), "")
 
