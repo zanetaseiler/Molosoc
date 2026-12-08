@@ -683,6 +683,32 @@ function molosoc_cz_product_meta_description() {
 add_action( 'wp_head', 'molosoc_cz_product_meta_description' );
 
 /**
+ * English meta description for product 364 at its EN URL. Without it the
+ * EN product page prints no description at all (PageSpeed Insights SEO
+ * audit "Document doesn't have a meta description", score 92). String is
+ * the approved EN product "Meta description" from the site structure plan,
+ * verbatim. Gated to the product-364 singular in a non-Czech request only;
+ * the CZ URL keeps molosoc_cz_product_meta_description() above, so neither
+ * URL ever prints two description tags.
+ */
+function molosoc_en_product_meta_description() {
+	if ( ! function_exists( 'is_product' ) || ! is_product() ) {
+		return;
+	}
+	if ( MOLOSOC_PRODUCT_ID !== (int) get_queried_object_id() ) {
+		return;
+	}
+	if ( function_exists( 'pll_current_language' ) && 'cz' === pll_current_language() ) {
+		return;
+	}
+	printf(
+		'<meta name="description" content="%s" />' . "\n",
+		esc_attr( 'Real before/after results, not filters. The reusable foot cover that locks in your favorite cream, cuts the mess, and makes your routine actually stick.' )
+	);
+}
+add_action( 'wp_head', 'molosoc_en_product_meta_description' );
+
+/**
  * Czech short description (WooCommerce's own excerpt-based
  * woocommerce_short_description filter, single-product template hero
  * lede). This filter's signature carries no post ID — molosoc_is_cz_
