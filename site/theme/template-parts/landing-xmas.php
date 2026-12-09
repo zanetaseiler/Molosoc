@@ -31,6 +31,13 @@
  * for landing-bf.css, and molosoc_lp=bf on the picker's checkout URL so a
  * stock refusal returns there. The picker, its URL contract and the server
  * path are the Christmas ones; without $lpx_campaign the output is unchanged.
+ * Issue #406 (Clarity 7-9 Dec: 14 ad visits, nobody tapped a set, a size or
+ * the button): one-tap buying on the two Christmas pages. Every pair row starts
+ * on size M (L if M is sold out), so "Do košíku" buys 1 pár M with one tap;
+ * the hero gets "Koupit – 1 pár 209 Kč", a plain link to the same server path
+ * (molosoc_xmas_buy_url(), works before/without JS), a scroll link to the
+ * picker and three fact lines; a bottom buy bar (phones) replaces the
+ * scroll-only pill. The Black Friday pages ($lpx_bf) render as before.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -78,6 +85,16 @@ $copy = array(
 		),
 		'bundle_h'  => 'Vyberte dárkový set',
 		'pick'      => 'Vybrat dárkový set', // Issue #314: accessible name of the photo links (= the sticky pill label).
+		'quick'      => 'Koupit – 1 pár', // Issue #406, + the price.
+		'quick_more' => 'Vybrat 2–3 páry nebo velikost L ↓',
+		'hero_facts' => array(
+			array( 'size', sprintf( 'Velikost: M = %s · L = %s (podle velikosti bot)', $lpx_fcz['size_m'], $lpx_fcz['size_l'] ) ),
+			array( 'ship', sprintf( 'Doprava od %d Kč (PPL výdejní místo / AlzaBox) · platba kartou, převodem nebo na dobírku (+%d Kč)', $lpx_fcz['ship_from'], $lpx_fcz['cod_fee'] ) ),
+			array( 'date', sprintf( 'Objednejte do %s – doručíme před Vánoci', $lpx_fcz['order_by'] ) ),
+		),
+		'bar_1'      => '1 pár',
+		'bar_3'      => '3 páry',
+		'bar_cta'    => 'Koupit',
 		'bundle_p'  => 'Zvolte počet párů a velikost M nebo L pro každý z nich. Cena se započítá v pokladně.',
 		'sizes'     => array( 'M' => 'M (' . $lpx_fcz['size_m'] . ')', 'L' => 'L (' . $lpx_fcz['size_l'] . ')' ),
 		'why_h'     => 'Proč je to dobrý dárek',
@@ -130,6 +147,16 @@ $copy = array(
 		),
 		'bundle_h'  => 'Choose your gift set',
 		'pick'      => 'Choose gift set',
+		'quick'      => 'Buy – 1 pair', // Issue #406, + the price.
+		'quick_more' => 'Choose 2–3 pairs or size L ↓',
+		'hero_facts' => array(
+			array( 'size', sprintf( 'Size: M = EU %s · L = EU %s (by shoe size)', $lpx_fen['size_m'], $lpx_fen['size_l'] ) ),
+			array( 'ship', sprintf( 'Shipping from %d CZK (PPL pickup point / AlzaBox) · pay by card or bank transfer', $lpx_fen['ship_from'] ) ), // Issue #297: no COD on the EN page.
+			array( 'date', sprintf( 'Order by %s – delivered before Christmas', $lpx_fen['order_by'] ) ),
+		),
+		'bar_1'      => '1 pair',
+		'bar_3'      => '3 pairs',
+		'bar_cta'    => 'Buy',
 		'bundle_p'  => 'Pick how many pairs, then size M or L for each. The price is applied at checkout.',
 		'sizes'     => array( 'M' => 'M (EU ' . $lpx_fen['size_m'] . ')', 'L' => 'L (EU ' . $lpx_fen['size_l'] . ')' ),
 		'why_h'     => 'Why it makes a thoughtful gift',
@@ -173,6 +200,16 @@ if ( $lpx_bf ) {
 $lpx_avail    = molosoc_xmas_variations(); // sizes with a purchasable variation right now.
 $lpx_buyable  = count( $lpx_avail ) > 0;
 
+/* Issue #406: one-tap buying (Christmas pages only, never the BF pages). Every
+   pair row starts on M, or L when M is sold out; the hero button and the
+   bottom bar link straight to the server path for 1 pair of that size. */
+$lpx_onetap  = ! $lpx_bf;
+$lpx_default = '';
+if ( $lpx_onetap ) {
+	$lpx_default = ( ! $lpx_buyable || isset( $lpx_avail['M'] ) ) ? 'M' : ( isset( $lpx_avail['L'] ) ? 'L' : '' );
+}
+$lpx_quick_url = ( $lpx_onetap && $lpx_buyable && $lpx_default ) ? molosoc_xmas_buy_url( array( $lpx_default ), $lpx_lang ) : '#lpx-bundle';
+
 /* Issue #364: the "4 a více párů" card, its counters and live total line. */
 $lpx_max   = molosoc_xmas_max_pairs();
 $lpx_min   = molosoc_xmas_multi_min();
@@ -205,7 +242,7 @@ $lpx_icon = static function ( $name ) {
 };
 
 /** Bundle picker: a fieldset of 1/2/3 pairs (+ "4 a více", Issue #364), then a size fieldset per pair or the M/L counters, the button, then the 3 facts (Issue #295). */
-$lpx_picker = static function ( $id ) use ( $t, $lpx_sizes, $lpx_base, $lpx_fmt, $lpx_url, $lpx_checkout, $lpx_buyable, $lpx_avail, $lpx_prices, $lpx_max, $lpx_min, $lpx_multi, $lpx_totals, $lpx_notice, $lpx_icon ) {
+$lpx_picker = static function ( $id ) use ( $t, $lpx_sizes, $lpx_base, $lpx_fmt, $lpx_url, $lpx_checkout, $lpx_buyable, $lpx_avail, $lpx_prices, $lpx_max, $lpx_min, $lpx_multi, $lpx_totals, $lpx_notice, $lpx_default, $lpx_icon ) {
 	?>
 	<div class="lpb-buy lpx-buy" data-lpx-buy data-lpx-checkout-url="<?php echo esc_url( $lpx_checkout ); ?>" data-lpx-enabled="<?php echo $lpx_buyable ? '1' : '0'; ?>" data-lpx-err-pair="<?php echo esc_attr( $t['size_err_n'] ); ?>" data-lpx-max="<?php echo (int) $lpx_max; ?>" data-lpx-min="<?php echo (int) $lpx_min; ?>" data-lpx-err-min="<?php echo esc_attr( sprintf( $t['min_err'], $lpx_min ) ); ?>" data-lpx-totals="<?php echo esc_attr( wp_json_encode( $lpx_totals ) ); ?>">
 		<fieldset class="lpx-bundles">
@@ -238,7 +275,7 @@ $lpx_picker = static function ( $id ) use ( $t, $lpx_sizes, $lpx_base, $lpx_fmt,
 				<?php endif; ?>
 				<?php foreach ( $lpx_sizes as $key => $label ) : ?>
 					<label class="lpb-size">
-						<input type="radio" name="lpx-size-<?php echo esc_attr( $id ); ?>-<?php echo (int) $n; ?>" value="<?php echo esc_attr( $key ); ?>"<?php echo $lpx_buyable && ! isset( $lpx_avail[ $key ] ) ? ' disabled' : ''; ?>>
+						<input type="radio" name="lpx-size-<?php echo esc_attr( $id ); ?>-<?php echo (int) $n; ?>" value="<?php echo esc_attr( $key ); ?>"<?php echo $lpx_buyable && ! isset( $lpx_avail[ $key ] ) ? ' disabled' : ''; ?><?php echo $key === $lpx_default ? ' checked' : ''; // Issue #406: M pre-selected. ?>>
 						<span class="lpb-size__label"><?php echo esc_html( $label ); ?></span>
 					</label>
 				<?php endforeach; ?>
@@ -282,7 +319,7 @@ $lpx_s3       = molosoc_xmas_image( 'scene-03', 'cz' === $lpx_lang ? 'Vánoční
 get_header();
 ?>
 
-<main id="main" class="lpb lpx<?php echo $lpx_bf ? ' lpx--bf' : ''; ?>" lang="<?php echo 'cz' === $lpx_lang ? 'cs' : 'en'; ?>">
+<main id="main" class="lpb lpx<?php echo $lpx_bf ? ' lpx--bf' : ''; ?><?php echo $lpx_onetap ? ' lpx--onetap' : ''; ?>" lang="<?php echo 'cz' === $lpx_lang ? 'cs' : 'en'; ?>">
 
 	<section class="lpx-hero" aria-label="<?php echo esc_attr( $t['label'] ); ?>">
 		<div class="lpx-hero__inner">
@@ -293,6 +330,15 @@ get_header();
 				<p class="lpb-eyebrow"><?php echo esc_html( $t['eyebrow'] ); ?></p>
 				<h1 class="lpx-hero__title"><?php echo esc_html( $t['h1'] ); ?></h1>
 				<p class="lpb-hero__lede"><?php echo esc_html( $t['sub'] ); ?></p>
+				<?php if ( $lpx_onetap ) : // Issue #406: one tap to the checkout, the answers next to the button. ?>
+				<a class="lpb-btn lpx-quick" href="<?php echo esc_url( $lpx_quick_url ); ?>" data-lpx-quick rel="nofollow"><?php echo esc_html( $t['quick'] ); ?> <span translate="no"><?php echo esc_html( $lpx_fmt( $lpx_prices[1] ) ); ?></span></a>
+				<a class="lpx-quick__more" href="#lpx-bundle" data-lpx-to-picker><?php echo esc_html( $t['quick_more'] ); ?></a>
+				<ul class="lpx-facts lpx-facts--hero">
+					<?php foreach ( $t['hero_facts'] as $fact ) : ?>
+						<li><?php echo $lpx_icon( $fact[0] ); // phpcs:ignore WordPress.Security.EscapeOutput -- static inline SVG built above. ?><span><?php echo esc_html( $fact[1] ); ?></span></li>
+					<?php endforeach; ?>
+				</ul>
+				<?php else : ?>
 				<?php if ( $lpx_bf ) : // Issue #388: the whole offer in one gold line; shipping keeps its own line. ?><p class="lpx-bf-price" translate="no"><?php echo esc_html( $t['price_line'] ); ?></p>
 <?php endif; ?>
 				<p class="lpb-price__meta"><?php echo esc_html( $lpx_bf ? $t['ship'] : $lpx_fmt( $lpx_prices[1] ) . ' · ' . $t['ship'] ); ?></p>
@@ -302,6 +348,7 @@ get_header();
 					<p class="lpb-cod"><strong><?php echo esc_html( $t['cod_label'] ); ?></strong> <?php echo esc_html( $t['cod'] ); ?></p>
 				<?php endif; ?>
 				<a class="lpb-btn" href="#lpx-bundle"><?php echo esc_html( $t['bundle_h'] ); ?></a>
+				<?php endif; ?>
 			</div>
 		</div>
 	</section>
@@ -375,6 +422,13 @@ get_header();
 			<?php endforeach; ?>
 		</div>
 	</section>
+
+	<?php if ( $lpx_onetap ) : // Issue #406: bottom buy bar on phones, shown by landing-xmas.js between the hero and the pickers. ?>
+	<div class="lpx-bar" data-lpx-bar hidden>
+		<p class="lpx-bar__text"><?php echo esc_html( $t['bar_1'] ); ?> <span translate="no"><?php echo esc_html( $lpx_fmt( molosoc_xmas_bundle_total( 1 ) ) ); ?></span> · <?php echo esc_html( $t['bar_3'] ); ?> <span translate="no"><?php echo esc_html( $lpx_fmt( molosoc_xmas_bundle_total( 3 ) ) ); ?></span></p>
+		<a class="lpb-btn lpx-bar__btn" href="<?php echo esc_url( $lpx_quick_url ); ?>" data-lpx-bar-go rel="nofollow"><?php echo esc_html( $t['bar_cta'] ); ?></a>
+	</div>
+	<?php endif; ?>
 
 </main>
 

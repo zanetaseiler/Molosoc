@@ -40,6 +40,17 @@
   to the same molosoc_xmas_sizes list (M,M,M,L,L), so the URL contract and the
   server path are the ones of 1-3 pairs. Mode + counters sync between the two
   pickers like the 1-3 choice.
+
+  Issue #406 (Clarity 7-9 Dec: 14 ad visits, nobody tapped a set, a size or the
+  button; FB in-app browser): one-tap buying. The template pre-checks size M
+  (L when M is sold out) in every pair row, so the button works at once. Rows
+  2-3 keep following pair 1 until the visitor picks their own size (the #287
+  inheritance, now "untouched" instead of "empty"), so by default every added
+  pair is M. The hero "Koupit – 1 pár 209 Kč" link and the bottom bar's
+  "Koupit" carry the server URL for 1 pair in their href (no JS needed); with
+  JS the bar buys the picker's current choice through the same go() as the
+  "Do košíku" button. The bar is shown only while neither the hero nor a
+  picker is on screen (IntersectionObserver; CSS limits it to phones).
 */
 (function () {
 	"use strict";
@@ -189,10 +200,16 @@
 		return picked ? picked.value : "";
 	}
 
-	/* Pre-select size `size` for pair `n` when that row has no size yet and the
-	   variation is purchasable. Returns true when something was selected. */
+	/* Pre-select size `size` for pair `n` while the visitor has not picked a
+	   size in that row themselves (Issue #406: rows start pre-checked on M) and
+	   the variation is purchasable. Returns true when something was selected. */
+	function touched( group, n ) {
+		var row = pairRow( group, n );
+		return !! row && row.getAttribute( "data-lpx-touched" ) === "1";
+	}
+
 	function inherit( group, n, size ) {
-		if ( ! size || sizeOf( group, n ) ) {
+		if ( ! size || n < 2 || touched( group, n ) || sizeOf( group, n ) === size ) {
 			return false;
 		}
 		var radio = group.querySelector( '[data-lpx-pair="' + n + '"] input[value="' + size + '"]' );
@@ -275,6 +292,10 @@
 				if ( match ) {
 					match.checked = true;
 				}
+				var other = pairRow( g, n );
+				if ( other && row.getAttribute( "data-lpx-touched" ) === "1" ) {
+					other.setAttribute( "data-lpx-touched", "1" );
+				}
 			} );
 			counters( source ).forEach( function ( box ) {
 				setQty( counter( g, box.getAttribute( "data-lpx-counter" ) ), qtyOf( box ) );
@@ -305,6 +326,9 @@
 				// Pair 1 picked after the count (the Clarity order): rows already
 				// on screen that still have no size take the same size.
 				var row = input.closest ? input.closest( "[data-lpx-pair]" ) : null;
+				if ( row && row.getAttribute( "data-lpx-pair" ) !== "1" ) {
+					row.setAttribute( "data-lpx-touched", "1" ); // Issue #406: the visitor's own pick stays.
+				}
 				if ( row && row.getAttribute( "data-lpx-pair" ) === "1" ) {
 					for ( var m = 2; m <= pairCount( group ); m++ ) {
 						inherit( group, m, input.value );
@@ -340,34 +364,39 @@
 				return; // variations unresolved server-side: keep the product-page link.
 			}
 			e.preventDefault();
-			var sizes = [];
-			if ( isMulti( group ) ) {
-				if ( multiTotal( group ) < limit( group, "data-lpx-min", 4 ) ) {
-					showMinError( group );
-					return;
-				}
-				counters( group ).forEach( function ( box ) {
-					for ( var q = 0; q < qtyOf( box ); q++ ) {
-						sizes.push( box.getAttribute( "data-lpx-counter" ) );
-					}
-				} );
-			}
-			for ( var n = 1; n <= pairCount( group ); n++ ) {
-				var size = sizeOf( group, n );
-				if ( ! size ) {
-					showMissing( group, n );
-					return;
-				}
-				sizes.push( size );
-			}
-			if ( busy ) {
-				return; // already on its way: never add twice.
-			}
-			busy = true;
-			var base = group.getAttribute( "data-lpx-checkout-url" ) || "";
-			window.location.href = base + ( base.indexOf( "?" ) === -1 ? "?" : "&" ) + "molosoc_xmas=1&molosoc_xmas_sizes=" + encodeURIComponent( sizes.join( "," ) );
+			go( group );
 		} );
 	} );
+
+	/* The picker's choice -> checkout URL (also used by the Issue #406 bar). */
+	function go( group ) {
+		var sizes = [];
+		if ( isMulti( group ) ) {
+			if ( multiTotal( group ) < limit( group, "data-lpx-min", 4 ) ) {
+				showMinError( group );
+				return;
+			}
+			counters( group ).forEach( function ( box ) {
+				for ( var q = 0; q < qtyOf( box ); q++ ) {
+					sizes.push( box.getAttribute( "data-lpx-counter" ) );
+				}
+			} );
+		}
+		for ( var n = 1; n <= pairCount( group ); n++ ) {
+			var size = sizeOf( group, n );
+			if ( ! size ) {
+				showMissing( group, n );
+				return;
+			}
+			sizes.push( size );
+		}
+		if ( busy ) {
+			return; // already on its way: never add twice.
+		}
+		busy = true;
+		var base = group.getAttribute( "data-lpx-checkout-url" ) || "";
+		window.location.href = base + ( base.indexOf( "?" ) === -1 ? "?" : "&" ) + "molosoc_xmas=1&molosoc_xmas_sizes=" + encodeURIComponent( sizes.join( "," ) );
+	}
 
 	/* Issues #299 / #314: scroll the picker heading to the top of the screen
 	   (scroll-margin-top in landing-xmas.css keeps it clear of the edge), a plain
@@ -424,6 +453,56 @@
 	if ( ! wirePill() ) {
 		// sticky-cta.js prints after this file when every footer script is deferred: wire once the page has loaded.
 		window.addEventListener( "load", wirePill );
+	}
+
+	/* Issue #406: the hero "Koupit – 1 pár 209 Kč" link already holds the server
+	   URL (1 pair, pre-selected size); only guard against a double tap. */
+	Array.prototype.forEach.call( document.querySelectorAll( "a[data-lpx-quick]" ), function ( link ) {
+		link.addEventListener( "click", function ( e ) {
+			if ( ( link.getAttribute( "href" ) || "" ).charAt( 0 ) === "#" ) {
+				goToPicker( e ); // nothing buyable server-side: the link only scrolls.
+				return;
+			}
+			if ( busy ) {
+				e.preventDefault();
+				return;
+			}
+			busy = true;
+		} );
+	} );
+
+	/* Issue #406: bottom buy bar. "Koupit" buys the first picker's current
+	   choice (default 1 pár M) through go(); shown only while neither the hero
+	   nor a picker is on screen. Without IntersectionObserver it stays hidden. */
+	var bar  = document.querySelector( "[data-lpx-bar]" );
+	var hero = document.querySelector( ".lpx-hero" );
+	if ( bar && hero && groups.length && "IntersectionObserver" in window ) {
+		var barGo = bar.querySelector( "[data-lpx-bar-go]" );
+		if ( barGo ) {
+			barGo.addEventListener( "click", function ( e ) {
+				if ( groups[ 0 ].getAttribute( "data-lpx-enabled" ) !== "1" ) {
+					goToPicker( e );
+					return;
+				}
+				e.preventDefault();
+				go( groups[ 0 ] );
+			} );
+		}
+		var watched = [ hero ].concat( groups );
+		var seen    = [];
+		var barIo   = new IntersectionObserver( function ( entries ) {
+			entries.forEach( function ( entry ) {
+				seen[ watched.indexOf( entry.target ) ] = entry.isIntersecting;
+			} );
+			var show = watched.every( function ( el, i ) {
+				return seen[ i ] === false;
+			} );
+			bar.hidden = ! show;
+			document.body.classList.toggle( "lpx-bar-on", show );
+		}, { threshold: 0 } );
+		watched.forEach( function ( el ) {
+			barIo.observe( el );
+		} );
 	}
 
 	// Back-navigation restores the page from the bfcache with the button locked.

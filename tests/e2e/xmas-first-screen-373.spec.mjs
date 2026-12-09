@@ -43,14 +43,14 @@ async function consent( page, which ) {
 	await page.waitForTimeout( 500 );
 }
 
-test( 'Issue #375: hero photo shows its full 3:2 frame, sharp at 2x, "Do košíku" ends inside the first screen', async () => {
+test( 'Issue #375/#406: hero photo shows its full 3:2 frame, sharp at 2x, the hero "Koupit" button ends inside the first screen', async () => {
 	const { browser, page } = await phone();
 	try {
 		await page.goto( BASE + PATH, { waitUntil: 'networkidle' } );
 		const m = await page.evaluate( async () => {
 			const img = document.querySelector( '.lpx-hero__media img' );
 			const r = img.getBoundingClientRect();
-			const cta = document.querySelector( '#lpx-bundle [data-lpx-go]' ).getBoundingClientRect();
+			const cta = document.querySelector( '.lpx-hero [data-lpx-quick]' ).getBoundingClientRect(); // Issue #406: the first-screen buy button
 			// img.naturalWidth is density-corrected for a w-descriptor srcset (CSS px, ~350 here),
 			// so measure the chosen file's raw pixels: load currentSrc into a plain Image
 			// (no srcset, density 1), and read currentSrc's own w descriptor as a cross-check.
@@ -70,7 +70,7 @@ test( 'Issue #375: hero photo shows its full 3:2 frame, sharp at 2x, "Do košík
 		if ( m.descW !== null ) {
 			assert.equal( m.fileW, m.descW, `${ m.src }: raw width vs its srcset w descriptor` );
 		}
-		assert.ok( m.ctaBottom <= VIEWPORT.height, `"Do košíku" ends at ${ m.ctaBottom }px, viewport ${ VIEWPORT.height }px` );
+		assert.ok( m.ctaBottom <= VIEWPORT.height, `"Koupit" ends at ${ m.ctaBottom }px, viewport ${ VIEWPORT.height }px` );
 		assert.equal( m.loading, 'eager' );
 		assert.equal( m.prio, 'high' );
 		assert.ok( m.avif, `Chrome should pick the AVIF source, got ${ m.src }` );
@@ -79,38 +79,43 @@ test( 'Issue #375: hero photo shows its full 3:2 frame, sharp at 2x, "Do košík
 	}
 } );
 
-test( 'set selector + "Do košíku" are in the DOM above 1.2x the viewport height', async () => {
+test( 'Issue #406: one-tap buying — hero "Koupit – 1 pár 209 Kč" to 1 x M, M pre-selected in every pair row, answers next to the button', async () => {
 	const { browser, page } = await phone();
 	try {
 		await page.goto( BASE + PATH, { waitUntil: 'networkidle' } );
-		const tops = await page.evaluate( () => {
-			const top = ( sel ) => { const el = document.querySelector( sel ); return el ? Math.round( el.getBoundingClientRect().top + window.scrollY ) : null; };
+		const m = await page.evaluate( () => {
+			const q = document.querySelector( '.lpx-hero [data-lpx-quick]' );
 			return {
-				h1: top( 'h1' ),
-				cards: top( '#lpx-bundle .lpx-bundles' ),
-				sizes: top( '#lpx-bundle [data-lpx-pair="1"]' ),
-				cta: top( '#lpx-bundle [data-lpx-go]' ),
+				quickText: q ? q.textContent.replace( /\s+/g, ' ' ).trim() : null,
+				quickHref: q ? q.href : null,
+				more: ( document.querySelector( '.lpx-hero .lpx-quick__more' ) || {} ).textContent?.trim(),
+				facts: [ ...document.querySelectorAll( '.lpx-hero .lpx-facts li' ) ].map( ( e ) => e.textContent.trim() ),
+				checked: [ ...document.querySelectorAll( '[data-lpx-pair] input:checked' ) ].map( ( i ) => i.value ),
 				ctaText: ( document.querySelector( '#lpx-bundle [data-lpx-go]' ) || {} ).textContent?.trim(),
-				deadline: ( document.querySelector( '.lpx-deadline' ) || {} ).textContent?.trim(),
-				pill: ( document.getElementById( 'molosoc-sticky-cta' ) || {} ).textContent?.trim(),
 				prices: [ ...document.querySelectorAll( '#lpx-bundle .lpx-bundle__price' ) ].map( ( e ) => e.textContent.trim() ),
+				bar: ( document.querySelector( '[data-lpx-bar] .lpx-bar__text' ) || {} ).textContent?.replace( /\s+/g, ' ' ).trim(),
+				pill: document.getElementById( 'molosoc-sticky-cta' ) ? getComputedStyle( document.getElementById( 'molosoc-sticky-cta' ) ).display : 'none',
 			};
 		} );
-		const limit = VIEWPORT.height * 1.2;
-		assert.equal( tops.ctaText, 'Do košíku' );
-		assert.deepEqual( tops.prices.slice( 0, 3 ), [ '209 Kč', '408 Kč', '607 Kč' ] );
-		assert.equal( tops.deadline, 'Objednejte do 18. prosince, doručíme před Vánoci.' );
-		assert.equal( tops.pill, 'Vybrat dárkový set' );
-		for ( const k of [ 'h1', 'cards', 'sizes', 'cta' ] ) {
-			assert.ok( tops[ k ] !== null && tops[ k ] <= limit, `${ k } at ${ tops[ k ] }px, limit ${ limit }px` );
-		}
-		assert.ok( tops.h1 < tops.cards && tops.cards < tops.sizes && tops.sizes < tops.cta, JSON.stringify( tops ) );
+		assert.equal( m.quickText, 'Koupit – 1 pár 209 Kč' );
+		assert.match( m.quickHref, /\/cz\/pokladna\/\?molosoc_xmas=1&molosoc_xmas_sizes=M$/ );
+		assert.equal( m.more, 'Vybrat 2–3 páry nebo velikost L ↓' );
+		assert.deepEqual( m.facts, [
+			'Velikost: M = 36–39 · L = 39,5–44 (podle velikosti bot)',
+			'Doprava od 79 Kč (PPL výdejní místo / AlzaBox) · platba kartou, převodem nebo na dobírku (+29 Kč)',
+			'Objednejte do 18. prosince – doručíme před Vánoci',
+		] );
+		assert.deepEqual( m.checked, [ 'M', 'M', 'M', 'M', 'M', 'M' ] ); // 3 rows x 2 pickers
+		assert.equal( m.ctaText, 'Do košíku' );
+		assert.deepEqual( m.prices.slice( 0, 3 ), [ '209 Kč', '408 Kč', '607 Kč' ] );
+		assert.equal( m.bar, '1 pár 209 Kč · 3 páry 607 Kč' );
+		assert.equal( m.pill, 'none', 'the scroll-only pill gives way to the buy bar on phones' );
 	} finally {
 		await browser.close();
 	}
 } );
 
-test( 'cookie banner: compact bottom card, both buttons on one line, headline + set choice above it', async () => {
+test( 'cookie banner: compact bottom card, both buttons on one line, headline + hero buy button + answers above it', async () => {
 	const { browser, page } = await phone();
 	try {
 		await page.goto( BASE + PATH, { waitUntil: 'networkidle' } );
@@ -121,14 +126,13 @@ test( 'cookie banner: compact bottom card, both buttons on one line, headline + 
 			const btn = ( p ) => root.querySelector( `[part~="wpconsent-button-${ p }"]` ).getBoundingClientRect();
 			const a = btn( 'accept' ), c = btn( 'cancel' );
 			const h1 = document.querySelector( 'h1' ).getBoundingClientRect();
-			const labels = document.querySelectorAll( '#lpx-bundle .lpx-bundle' );
-			const cards = labels[ labels.length - 1 ].getBoundingClientRect(); // the last bundle card (the #364 teaser under it may sit behind the banner)
-			return { bannerTop: b.top, bannerH: b.height, vh: window.innerHeight, acceptTop: a.top, cancelTop: c.top, h1Bottom: h1.bottom, cardsBottom: cards.bottom };
+			const facts = document.querySelector( '.lpx-hero .lpx-facts' ).getBoundingClientRect(); // Issue #406: button + answers (the picker now follows them)
+			return { bannerTop: b.top, bannerH: b.height, vh: window.innerHeight, acceptTop: a.top, cancelTop: c.top, h1Bottom: h1.bottom, cardsBottom: facts.bottom };
 		} );
 		assert.ok( m.bannerH <= m.vh * 0.25, `banner ${ m.bannerH }px of ${ m.vh }px` );
 		assert.ok( Math.abs( m.acceptTop - m.cancelTop ) < 2, 'Přijmout vše and Odmítnout on one line' );
 		assert.ok( m.h1Bottom < m.bannerTop, 'headline above the banner' );
-		assert.ok( m.cardsBottom < m.bannerTop, 'set choice above the banner' );
+		assert.ok( m.cardsBottom < m.bannerTop, '"Koupit" and the three answers above the banner' );
 	} finally {
 		await browser.close();
 	}
