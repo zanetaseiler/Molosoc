@@ -328,3 +328,76 @@
    the Nunito files the body loads anyway (same humanist sans, same weights);
    every other page keeps Mulish. One line to revert. */
 :root { --font-body: var(--font-accent, "Nunito", -apple-system, sans-serif); }
+
+/* Issue #406 (Clarity 7-9 Dec: 14 ad visits from the FB in-app browser, nobody
+   tapped a set, a size or the button; they tapped the photos and the size /
+   shipping FAQ instead): one-tap buying. 1. The hero ends in one big
+   "Koupit – 1 pár 209 Kč" button (a plain link to the server path), a small
+   scroll link to the picker, and the three answers as short lines (same icons
+   as the facts under the picker). 2. A bottom buy bar on phones, shown by
+   landing-xmas.js only between the hero and the pickers; it takes the place
+   of the scroll-only pill (and lifts back-to-top) on these two pages only.
+   No photo is cropped or resized; the Black Friday pages have no .lpx--onetap. */
+.lpx .lpb-btn.lpx-quick {
+  display: flex;
+  width: 100%;
+  max-width: 26rem;
+  min-height: 3.25rem;
+  gap: 0.4em;
+  margin: 0.75rem 0 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: 1px;
+}
+.lpx .lpx-quick__more {
+  display: inline-block;
+  margin: 0.55rem 0 0.7rem;
+  padding: 0.2rem 0;
+  font-size: 0.95rem;
+  color: var(--lpb-ink, #000);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.lpx-facts--hero { margin: 0; }
+/* #373 hides the hero's old scroll button on phones (".lpx-hero > … > .lpb-btn");
+   the #406 buy button is the one that must stay. */
+.lpx-hero > .lpx-hero__inner > .lpx-hero__copy > .lpb-btn.lpx-quick { display: flex; }
+
+.lpx-bar { display: none; }
+@media (max-width: 760px) {
+  .lpx-bar:not([hidden]) {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 56; /* above the pill slot, below the WPConsent card */
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.55rem 0.75rem calc(0.55rem + env(safe-area-inset-bottom, 0px));
+    background: #fff;
+    border-top: 1px solid var(--lpb-line, rgba(12, 17, 21, .12));
+    box-shadow: 0 -6px 18px rgba(12, 17, 21, .08);
+  }
+  .lpx-bar__text {
+    flex: 1 1 auto;
+    margin: 0;
+    font-size: 0.9rem;
+    line-height: 1.25;
+    font-weight: 600;
+    color: var(--lpb-ink, #000);
+  }
+  .lpx .lpb-btn.lpx-bar__btn {
+    flex: 0 0 auto;
+    width: auto;
+    min-height: 2.75rem;
+    padding: 0.7em 1.5em;
+    font-size: 0.95rem;
+    font-weight: 600;
+    letter-spacing: 1px;
+  }
+  .lpx .lpb-btn.lpx-quick { margin-top: 0.25rem; }
+  main.lpx--onetap ~ .molosoc-sticky-cta { display: none; }
+  main.lpx--onetap ~ .molosoc-back-to-top { bottom: 4.5rem; }
+  body.lpx-bar-on .molosoc-site-footer { padding-bottom: 4.5rem; }
+}

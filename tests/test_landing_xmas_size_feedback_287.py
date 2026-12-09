@@ -64,7 +64,9 @@ class PairLabels(unittest.TestCase):
 class SizeInheritance(unittest.TestCase):
     def test_new_rows_inherit_pair_one_only_when_it_has_a_size(self):
         fn = JS_CODE[JS_CODE.index("function inherit"):JS_CODE.index("function render")]
-        self.assertIn("if ( ! size || sizeOf( group, n ) )", fn)   # never overwrite, never from empty
+        # Issue #406: rows start pre-checked on M, so "never overwrite" became
+        # "never overwrite a size the visitor picked in that row" (data-lpx-touched).
+        self.assertIn("if ( ! size || n < 2 || touched( group, n ) || sizeOf( group, n ) === size )", fn)
         self.assertIn("radio.disabled", fn)                           # never a sold-out size
         handler = JS_CODE[JS_CODE.index('name.indexOf( "lpx-pairs-" ) === 0'):JS_CODE.index("sync( group );")]
         self.assertIn('getAttribute( "data-lpx-count" )', handler)
