@@ -87,7 +87,16 @@ class Script(unittest.TestCase):
 
     def test_quick_link_double_tap_guard(self):
         block = JS[JS.index('querySelectorAll( "a[data-lpx-quick]" )'):]
-        self.assertIn("busy = true;", block[:800])
+        self.assertIn("busy = true;", block[:1200])
+
+    def test_quick_link_modified_click_does_not_lock_the_page(self):
+        # Codex 4853140708: Ctrl/Cmd/Shift/Alt or non-primary clicks open checkout
+        # elsewhere, so they must return before the page-wide busy lock.
+        block = JS[JS.index('querySelectorAll( "a[data-lpx-quick]" )'):]
+        block = block[:block.index("busy = true;")]
+        for key in ("e.ctrlKey", "e.metaKey", "e.shiftKey", "e.altKey", "e.button !== 0", "e.defaultPrevented", '"target"'):
+            self.assertIn(key, block)
+        self.assertLess(block.index("e.metaKey"), block.index("if ( busy )"))
 
 
 class Styles(unittest.TestCase):

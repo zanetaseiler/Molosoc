@@ -487,6 +487,12 @@
 				goToPicker( e ); // nothing buyable server-side: the link only scrolls.
 				return;
 			}
+			// Ctrl/Cmd/Shift/Alt or non-primary clicks open checkout elsewhere (new
+			// tab/window, download): this page stays, so it must not be locked.
+			if ( e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey
+				|| ( link.getAttribute( "target" ) || "_self" ) !== "_self" ) {
+				return;
+			}
 			if ( busy ) {
 				e.preventDefault();
 				return;
