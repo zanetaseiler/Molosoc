@@ -275,6 +275,16 @@
 		}
 	}
 
+	/* Issue #406: pair n holds the visitor's own size, in both pickers. */
+	function markTouched( n ) {
+		groups.forEach( function ( g ) {
+			var row = pairRow( g, n );
+			if ( row ) {
+				row.setAttribute( "data-lpx-touched", "1" );
+			}
+		} );
+	}
+
 	function sync( source ) {
 		var picked = mode( source );
 		groups.forEach( function ( g ) {
@@ -327,7 +337,7 @@
 				// on screen that still have no size take the same size.
 				var row = input.closest ? input.closest( "[data-lpx-pair]" ) : null;
 				if ( row && row.getAttribute( "data-lpx-pair" ) !== "1" ) {
-					row.setAttribute( "data-lpx-touched", "1" ); // Issue #406: the visitor's own pick stays.
+					markTouched( row.getAttribute( "data-lpx-pair" ) ); // Issue #406: the visitor's own pick stays.
 				}
 				if ( row && row.getAttribute( "data-lpx-pair" ) === "1" ) {
 					for ( var m = 2; m <= pairCount( group ); m++ ) {
@@ -336,6 +346,20 @@
 				}
 			}
 			sync( group );
+		} );
+
+		/* Issue #406: a tap on a pair 2+ size that is already checked (the M
+		   default) fires no "change", but it is still the visitor's choice:
+		   record it here so pair 1 switching later never overwrites it. */
+		group.addEventListener( "click", function ( e ) {
+			var input = e.target;
+			if ( ! input || input.tagName !== "INPUT" || ( input.name || "" ).indexOf( "lpx-size-" ) !== 0 ) {
+				return;
+			}
+			var row = input.closest ? input.closest( "[data-lpx-pair]" ) : null;
+			if ( row && row.getAttribute( "data-lpx-pair" ) !== "1" ) {
+				markTouched( row.getAttribute( "data-lpx-pair" ) );
+			}
 		} );
 
 		// Issue #364: − / + on the counters; the total stays within 0..max.

@@ -69,6 +69,17 @@ class Script(unittest.TestCase):
         self.assertIn('row.setAttribute( "data-lpx-touched", "1" );', JS)
         self.assertIn("touched( group, n )", JS)
 
+    def test_tap_on_already_checked_size_counts_as_the_visitors_pick(self):
+        # Codex on 3f36c83: clicking the pre-checked M fires no "change", so the
+        # touched marker is also set from "click", in both pickers at once.
+        fn = JS[JS.index("function markTouched( n )"):JS.index("function sync( source )")]
+        self.assertIn("groups.forEach(", fn)
+        self.assertIn('row.setAttribute( "data-lpx-touched", "1" );', fn)
+        click = JS[JS.index("fires no \"change\""):JS.index("// Issue #364: − / + on the counters")]
+        self.assertIn('group.addEventListener( "click", function ( e ) {', click)
+        self.assertIn('indexOf( "lpx-size-" ) !== 0', click)
+        self.assertIn('markTouched( row.getAttribute( "data-lpx-pair" ) );', click)
+
     def test_bar_buys_the_picker_choice_and_hides_near_hero_and_pickers(self):
         self.assertIn("go( groups[ 0 ] );", JS)
         self.assertIn("var watched = [ hero ].concat( groups );", JS)
